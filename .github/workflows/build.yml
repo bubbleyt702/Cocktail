@@ -1,0 +1,91 @@
+name: Build Cocktail v0.1
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cocktail-v01-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends make curl libicu-dev clang lld python3 imagemagick
+
+      - name: Install libssl1.1 for PkgTool.Core
+        run: |
+          curl -fL --retry 3 --retry-delay 2 \
+            https://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2.24_amd64.deb \
+            -o libssl1.1.deb
+          sudo dpkg -i libssl1.1.deb
+
+      - name: Download OpenOrbis Toolchain v0.5.4
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 --retry-delay 2 \
+            https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz \
+            -o oo.tar.gz
+          mkdir -p "$HOME/oo"
+          tar -xzf oo.tar.gz -C "$HOME/oo"
+          root="$(dirname "$(find "$HOME/oo" -name link.x -print -quit)")"
+          test -n "$root"
+          echo "OO_PS4_TOOLCHAIN=$root" >> "$GITHUB_ENV"
+
+      - name: Install SDL2 PS4 port
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 --retry-delay 2 \
+            https://github.com/OpenOrbis/SDL-PS4/releases/download/v1.0/SDL2.tar.gz \
+            -o SDL2.tar.gz
+          tar -xzf SDL2.tar.gz -C "$OO_PS4_TOOLCHAIN"
+          test -s "$OO_PS4_TOOLCHAIN/lib/libSDL2.a"
+
+      - name: Prepare PKG assets and compatibility modules
+        run: |
+          set -euo pipefail
+          mkdir -p sce_sys/about sce_module
+          convert assets/icon0.svg -resize 512x512! -depth 8 PNG24:sce_sys/icon0.png
+          rs="$(find "$OO_PS4_TOOLCHAIN" -name right.sprx -print -quit)"
+          libc="$(find "$OO_PS4_TOOLCHAIN" -type f -name libc.prx -print -quit)"
+          fios="$(find "$OO_PS4_TOOLCHAIN" -type f -name libSceFios2.prx -print -quit)"
+          test -n "$rs"
+          test -n "$libc"
+          test -n "$fios"
+          cp "$rs" sce_sys/about/right.sprx
+          cp "$libc" sce_module/libc.prx
+          cp "$fios" sce_module/libSceFios2.prx
+          file sce_sys/icon0.png
+          ls -lh sce_sys/about/right.sprx sce_module/*
+
+      - name: Build Cocktail PKG
+        run: |
+          set -euo pipefail
+          make CXX=clang++ LD=ld.lld VERSION=00.01
+          pkg="$(find . -maxdepth 1 -type f -name '*.pkg' -print -quit)"
+          test -n "$pkg"
+          mv "$pkg" Cocktail-v0.1-PS4.pkg
+          "$OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core" pkg_validate --verbose Cocktail-v0.1-PS4.pkg
+          "$OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core" pkg_listentries Cocktail-v0.1-PS4.pkg > pkg-entries.txt
+          cat pkg-entries.txt
+          grep -q 'PARAM_SFO' pkg-entries.txt
+          grep -q 'ICON0_PNG' pkg-entries.txt
+
+      - name: Upload PKG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cocktail-v0.1-PS4
+          path: Cocktail-v0.1-PS4.pkg
+          if-no-files-found: error
+          retention-days: 30
