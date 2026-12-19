@@ -1,3 +1,5 @@
+#include <time.h>
+extern "C" int nanosleep(const struct timespec* requested, struct timespec* remaining);
 #include "graphics_backend.h"
 
 #include <cstring>
@@ -95,7 +97,9 @@ bool GraphicsBackend::runRenderingTests(GraphicsTestResult* results, size_t capa
     setDrawColor(oldColor);
     results[count++] = {"clear-and-fill", clearOk && drawOk,
                         clearOk && drawOk ? "clear and rectangle submission succeeded" : SDL_GetError()};
-    return true;
+    bool allPassed = true;
+    for (size_t i = 0; i < count; ++i) allPassed = allPassed && results[i].passed;
+    return allPassed;
 }
 
 }
