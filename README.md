@@ -2,7 +2,7 @@
 
 **A native PS4 application foundation for a future Android/Roblox compatibility runtime.**
 
-CocKtail v0.1 established the native launcher. v0.2 adds an initial PS4-native component loader and a JNI bridge boundary. Android applications and Roblox still cannot run.
+CocKtail v0.1 established the native launcher. v0.2 added an initial PS4-native component loader and a JNI bridge boundary. v0.3 adds a graphics backend abstraction, rendering smoke tests, and frame-time instrumentation. Android applications and Roblox still cannot run.
 
 ## v0.1 — Native application foundation
 
@@ -28,6 +28,17 @@ Read the technical documents:
 ### PS4-native component loading
 
 Place trusted PS4-compatible `.sprx` modules in `/data/Cocktail/components/` and list each filename on its own line in `/data/Cocktail/components/manifest.txt`. Lines beginning with `#` are comments. CocKtail validates filenames, rejects path separators, loads listed modules through the PS4 module loader, displays loaded/total counts, and attempts reverse-order unloading on exit. This is a PS4 module mechanism, not Android native-library compatibility.
+
+## v0.3 — Graphics foundation
+
+- SDL2-backed PS4 graphics backend interface for draw-color, rectangle, and line operations
+- Startup renderer and command-submission smoke tests, with results logged to `/data/Cocktail.log`
+- Frame metrics: rolling FPS, average frame time, maximum frame time, frame count, and draw-call count
+- UI reporting for graphics test status and performance measurements
+
+Read [Graphics backend and test scope](docs/GRAPHICS_BACKEND.md).
+
+These tests verify renderer setup and command submission, not pixel-perfect output, GPU correctness, or Android graphics compatibility. Hardware testing is still required.
 
 ## Build
 
