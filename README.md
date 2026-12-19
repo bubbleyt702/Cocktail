@@ -10,7 +10,7 @@
   <img src="https://img.shields.io/badge/platform-PlayStation%204-blue?logo=playstation" alt="Platform: PlayStation 4" />
   <img src="https://img.shields.io/badge/toolchain-OpenOrbis-informational" alt="OpenOrbis toolchain" />
   <img src="https://img.shields.io/badge/graphics-SDL2-orange" alt="SDL2 graphics" />
-  <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license" />
+  <img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="GNU GPL version 3.0 license" />
 </p>
 
 CocKtail is an experimental project exploring the technical foundations that could eventually support Android applications on a jailbroken PS4. The project is being developed in stages, starting with a native PS4 application, then adding compatibility infrastructure and graphics work.
@@ -146,4 +146,4 @@ Bug reports, build feedback and technically useful contributions are welcome. Wh
 
 ## 📄 License
 
-CocKtail is released under the **MIT License**. See [LICENSE](LICENSE).
+CocKtail is licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE) for the full license text.
