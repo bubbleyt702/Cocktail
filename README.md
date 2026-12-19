@@ -1,4 +1,4 @@
-# 🧋 CocKtail
+# 🍸 CocKtail
 
 <p align="center">
   <strong>Building the foundations of Android compatibility on PlayStation 4.</strong>
