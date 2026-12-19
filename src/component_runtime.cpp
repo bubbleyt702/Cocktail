@@ -1,3 +1,5 @@
+#include <time.h>
+extern "C" int nanosleep(const struct timespec* requested, struct timespec* remaining);
 #include "component_runtime.h"
 
 #include <orbis/libkernel.h>
