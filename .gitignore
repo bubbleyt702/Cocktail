@@ -1,0 +1,9 @@
+build/
+*.elf
+*.o
+*.pkg
+*.gp4
+eboot.bin
+libssl1.1.deb
+oo.tar.gz
+SDL2.tar.gz
