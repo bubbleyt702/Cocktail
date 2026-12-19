@@ -1,3 +1,4 @@
+#include <time.h>
 #include <SDL2/SDL.h>
 #include <orbis/Pad.h>
 #include <orbis/UserService.h>
@@ -22,7 +23,6 @@ static void fill(int x, int y, int w, int h, SDL_Color c) {
 }
 
 static void drawText(const std::string& value, int x, int y, int scale, SDL_Color color) {
-    // Compact 5x7 font for the foundation UI; avoids extra runtime font dependencies.
     static const unsigned char font[37][7] = {
         {0,0,0,0,0,0,0},
         {14,17,17,31,17,17,17},{30,17,17,30,17,17,30},{14,17,16,16,16,17,14},
@@ -56,7 +56,6 @@ static void drawText(const std::string& value, int x, int y, int scale, SDL_Colo
 }
 
 static void drawCocktailMark(int cx, int cy) {
-    // Two green halves and the small centered bridge used by the Cocktail identity.
     SDL_SetRenderDrawColor(renderer, 70, 190, 92, 255);
     SDL_Point top[] = {{cx-68,cy-54},{cx+42,cy-54},{cx+58,cy-42},{cx+48,cy+3},{cx+10,cy-5},{cx-4,cy-5},{cx-4,cy+5},{cx-56,cy-5}};
     SDL_RenderDrawLines(renderer, top, 8);
