@@ -1,21 +1,33 @@
-# Cocktail
+# CocKtail
 
-**A native PS4 application foundation for a future Roblox compatibility runtime.**
+**A native PS4 application foundation for a future Android/Roblox compatibility runtime.**
 
-Cocktail v0.1 is the native application shell. It is not yet capable of running Roblox.
+CocKtail v0.1 established the native launcher. v0.2 establishes the compatibility research and architecture baseline. Neither milestone runs Android applications or Roblox.
 
-## v0.1 scope
+## v0.1 — Native application foundation
 
 - OpenOrbis native executable and PKG packaging
 - SDL2 video initialization and rendering
 - PS4 controller navigation through Orbis Pad
 - USB keyboard navigation through SDL events
-- Cocktail-branded launcher interface
-- Startup and shutdown diagnostics at `/data/Cocktail.log`
+- Launcher interface and startup/shutdown diagnostics at `/data/Cocktail.log`
+
+## v0.2 — Compatibility foundation
+
+- Android native-library ABI and runtime compatibility research
+- JNI compatibility architecture
+- Runtime component-loading design and validation requirements
+
+Read the technical documents:
+- [Android native-library compatibility](docs/ANDROID_NATIVE_COMPATIBILITY.md)
+- [JNI compatibility architecture](docs/JNI_ARCHITECTURE.md)
+- [Runtime component loading](docs/RUNTIME_COMPONENT_LOADING.md)
+
+**Important:** v0.2 documents the compatibility boundaries and architecture. It does not yet provide an Android ARM translator, Bionic implementation, ART virtual machine, Android framework, Android shared-library loader, graphics translation, or Roblox client support. Runtime component loading must only be considered implemented after a tested loader exists.
 
 ## Build
 
-The GitHub Actions workflow builds with OpenOrbis Toolchain v0.5.4 and the SDL-PS4 port. Run it from the Actions tab with **Build Cocktail v0.1**.
+The GitHub Actions workflow builds with OpenOrbis Toolchain v0.5.4 and the SDL-PS4 port. Run it from the Actions tab.
 
 ## Controls
 
@@ -28,8 +40,6 @@ The GitHub Actions workflow builds with OpenOrbis Toolchain v0.5.4 and the SDL-P
 | USB keyboard arrows / W,S | Move selection |
 | Enter / Space | Select |
 | Escape | Exit |
-
-The Roblox Client menu item is intentionally a placeholder. Android runtime compatibility, JNI, graphics translation and Roblox client support are not included in v0.1.
 
 ## Target
 
