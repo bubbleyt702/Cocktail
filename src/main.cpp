@@ -5,6 +5,7 @@ extern "C" int nanosleep(const struct timespec* requested, struct timespec* rema
 #include <orbis/UserService.h>
 #include "component_runtime.h"
 #include "jni_compat.h"
+#include "graphics_backend.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -13,6 +14,7 @@ extern "C" int nanosleep(const struct timespec* requested, struct timespec* rema
 static constexpr int WIDTH = 1280;
 static constexpr int HEIGHT = 720;
 static SDL_Renderer* renderer = nullptr;
+static cocktail::GraphicsBackend graphics;
 
 static void logLine(const char* message) {
     FILE* file = std::fopen("/data/Cocktail.log", "a");
@@ -20,9 +22,9 @@ static void logLine(const char* message) {
 }
 
 static void fill(int x, int y, int w, int h, SDL_Color c) {
-    SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
-    SDL_Rect r{x, y, w, h};
-    SDL_RenderFillRect(renderer, &r);
+    graphics.setDrawColor(c);
+    SDL_Rect rect{x, y, w, h};
+    graphics.fillRect(rect);
 }
 
 static void drawText(const std::string& value, int x, int y, int scale, SDL_Color color) {
@@ -59,16 +61,16 @@ static void drawText(const std::string& value, int x, int y, int scale, SDL_Colo
 }
 
 static void drawCocktailMark(int cx, int cy) {
-    SDL_SetRenderDrawColor(renderer, 70, 190, 92, 255);
+    graphics.setDrawColor(SDL_Color{70, 190, 92, 255});
     SDL_Point top[] = {{cx-68,cy-54},{cx+42,cy-54},{cx+58,cy-42},{cx+48,cy+3},{cx+10,cy-5},{cx-4,cy-5},{cx-4,cy+5},{cx-56,cy-5}};
-    SDL_RenderDrawLines(renderer, top, 8);
-    SDL_SetRenderDrawColor(renderer, 37, 163, 116, 255);
+    graphics.drawLines(top, 8);
+    graphics.setDrawColor(SDL_Color{37, 163, 116, 255});
     SDL_Point bottom[] = {{cx-56,cy+7},{cx-4,cy+17},{cx+10,cy+17},{cx+48,cy+9},{cx+38,cy+48},{cx+25,cy+58},{cx-48,cy+58},{cx-62,cy+45},{cx-56,cy+7}};
-    SDL_RenderDrawLines(renderer, bottom, 9);
+    graphics.drawLines(bottom, 9);
     fill(cx-5, cy-12, 28, 28, SDL_Color{244,247,249,255});
 }
 
-static void drawUI(int selected, bool padConnected, bool keyboardSeen, size_t loadedComponents, size_t totalComponents, bool jniReady) {
+static void drawUI(int selected, bool padConnected, bool keyboardSeen, size_t loadedComponents, size_t totalComponents, bool jniReady, const cocktail::GraphicsMetrics& metrics, bool graphicsTestsPassed) {
     fill(0, 0, WIDTH, HEIGHT, SDL_Color{247,249,247,255});
     fill(0, 0, WIDTH, 76, SDL_Color{255,255,255,255});
     fill(0, 74, WIDTH, 2, SDL_Color{226,231,227,255});
@@ -93,6 +95,8 @@ static void drawUI(int selected, bool padConnected, bool keyboardSeen, size_t lo
     drawText(keyboardSeen ? "USB KEYBOARD: DETECTED" : "USB KEYBOARD: WAITING", 900, 125, 1, SDL_Color{104,116,106,255});
     drawText("PS4 MODULES: " + std::to_string(loadedComponents) + "/" + std::to_string(totalComponents), 900, 145, 1, SDL_Color{104,116,106,255});
     drawText(jniReady ? "JNI: VM ATTACHED" : "JNI: NO ANDROID VM", 900, 165, 1, SDL_Color{104,116,106,255});
+    drawText(graphicsTestsPassed ? "GRAPHICS TESTS: PASS" : "GRAPHICS TESTS: FAIL", 900, 185, 1, SDL_Color{68,133,84,255});
+    drawText("FPS: " + std::to_string(static_cast<int>(metrics.fps)) + " AVG MS: " + std::to_string(static_cast<int>(metrics.averageFrameMs * 10.0) / 10.0), 900, 205, 1, SDL_Color{104,116,106,255});
 }
 
 int main(int, char**) {
@@ -120,6 +124,16 @@ int main(int, char**) {
     if (!renderer) renderer = SDL_CreateRenderer(window, -1, 0);
     if (!renderer) { logLine(SDL_GetError()); for (;;) SDL_Delay(1000); }
     SDL_RenderSetLogicalSize(renderer, WIDTH, HEIGHT);
+    if (!graphics.initialize(renderer)) logLine("Graphics backend initialization failed");
+    cocktail::GraphicsTestResult graphicsResults[4]{};
+    size_t graphicsTestCount = 0;
+    const bool graphicsTestsPassed = graphics.runRenderingTests(graphicsResults, 4, graphicsTestCount);
+    for (size_t i = 0; i < graphicsTestCount; ++i) {
+        std::string message = std::string("Graphics test ") + graphicsResults[i].name + ": " +
+                              (graphicsResults[i].passed ? "PASS — " : "FAIL — ") + graphicsResults[i].detail;
+        logLine(message.c_str());
+    }
+    logLine(graphics.rendererInfo().name ? graphics.rendererInfo().name : "Renderer name unavailable");
 
     cocktail::ComponentRuntime components;
     cocktail::jni::JniBridge jni;
@@ -164,8 +178,9 @@ int main(int, char**) {
             previousButtons = 0;
         }
 
-        drawUI(selected, connected, keyboardSeen, components.loadedCount(), components.componentCount(), jni.info().managedRuntimeAttached);
-        SDL_RenderPresent(renderer);
+        graphics.beginFrame();
+        drawUI(selected, connected, keyboardSeen, components.loadedCount(), components.componentCount(), jni.info().managedRuntimeAttached, graphics.metrics(), graphicsTestsPassed);
+        graphics.present();
         SDL_Delay(16);
     }
 
