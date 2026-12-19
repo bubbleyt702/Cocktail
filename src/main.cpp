@@ -1,4 +1,5 @@
 #include <time.h>
+extern "C" int nanosleep(const struct timespec* requested, struct timespec* remaining);
 #include <SDL2/SDL.h>
 #include <orbis/Pad.h>
 #include <orbis/UserService.h>
