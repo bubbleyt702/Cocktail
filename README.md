@@ -2,7 +2,7 @@
 
 **A native PS4 application foundation for a future Android/Roblox compatibility runtime.**
 
-CocKtail v0.1 established the native launcher. v0.2 establishes the compatibility research and architecture baseline. Neither milestone runs Android applications or Roblox.
+CocKtail v0.1 established the native launcher. v0.2 adds an initial PS4-native component loader and a JNI bridge boundary. Android applications and Roblox still cannot run.
 
 ## v0.1 — Native application foundation
 
@@ -15,15 +15,19 @@ CocKtail v0.1 established the native launcher. v0.2 establishes the compatibilit
 ## v0.2 — Compatibility foundation
 
 - Android native-library ABI and runtime compatibility research
-- JNI compatibility architecture
-- Runtime component-loading design and validation requirements
+- JNI bridge interface with explicit no-ART status
+- PS4-native SPRX component manifest parsing, validation, loading, status reporting, and reverse-order unloading
 
 Read the technical documents:
 - [Android native-library compatibility](docs/ANDROID_NATIVE_COMPATIBILITY.md)
 - [JNI compatibility architecture](docs/JNI_ARCHITECTURE.md)
 - [Runtime component loading](docs/RUNTIME_COMPONENT_LOADING.md)
 
-**Important:** v0.2 documents the compatibility boundaries and architecture. It does not yet provide an Android ARM translator, Bionic implementation, ART virtual machine, Android framework, Android shared-library loader, graphics translation, or Roblox client support. Runtime component loading must only be considered implemented after a tested loader exists.
+**Important:** The v0.2 loader handles PS4-native SPRX modules only. It does not load Android ARM `.so` files. The JNI bridge deliberately reports `NoRuntime` because ART is not implemented. There is no ARM translator, Bionic implementation, Android framework, graphics translation, or Roblox client support yet.
+
+### PS4-native component loading
+
+Place trusted PS4-compatible `.sprx` modules in `/data/Cocktail/components/` and list each filename on its own line in `/data/Cocktail/components/manifest.txt`. Lines beginning with `#` are comments. CocKtail validates filenames, rejects path separators, loads listed modules through the PS4 module loader, displays loaded/total counts, and attempts reverse-order unloading on exit. This is a PS4 module mechanism, not Android native-library compatibility.
 
 ## Build
 
