@@ -1,4 +1,4 @@
-name: Build Cocktail v0.1
+name: Build CocKtail v0.1
 
 on:
   push:
@@ -19,37 +19,63 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Cache PS4 build dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/cocktail/libssl1.1.deb
+            ~/.cache/cocktail/oo.tar.gz
+            ~/.cache/cocktail/SDL2.tar.gz
+            ~/.cache/cocktail/toolchain
+          key: cocktail-deps-ubuntu22-oo054-sdlps4-v1-libssl1.1
+
       - name: Install build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends make curl libicu-dev clang lld python3 imagemagick
+          mkdir -p "$HOME/.cache/cocktail"
 
-      - name: Install libssl1.1 for PkgTool.Core
-        run: |
-          curl -fL --retry 3 --retry-delay 2 \
-            https://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2.24_amd64.deb \
-            -o libssl1.1.deb
-          sudo dpkg -i libssl1.1.deb
-
-      - name: Download OpenOrbis Toolchain v0.5.4
+      - name: Install cached libssl1.1
         run: |
           set -euo pipefail
-          curl -fL --retry 3 --retry-delay 2 \
-            https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz \
-            -o oo.tar.gz
-          mkdir -p "$HOME/oo"
-          tar -xzf oo.tar.gz -C "$HOME/oo"
-          root="$(dirname "$(find "$HOME/oo" -name link.x -print -quit)")"
+          deb="$HOME/.cache/cocktail/libssl1.1.deb"
+          if [ ! -s "$deb" ]; then
+            curl -fL --retry 3 --retry-delay 2 \
+              https://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2.24_amd64.deb \
+              -o "$deb"
+          fi
+          sudo dpkg -i "$deb"
+
+      - name: Restore or download OpenOrbis Toolchain v0.5.4
+        run: |
+          set -euo pipefail
+          cache="$HOME/.cache/cocktail"
+          mkdir -p "$cache/toolchain"
+          if ! find "$cache/toolchain" -name link.x -print -quit | grep -q .; then
+            if [ ! -s "$cache/oo.tar.gz" ]; then
+              curl -fL --retry 3 --retry-delay 2 \
+                https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz \
+                -o "$cache/oo.tar.gz"
+            fi
+            tar -xzf "$cache/oo.tar.gz" -C "$cache/toolchain"
+          fi
+          root="$(dirname "$(find "$cache/toolchain" -name link.x -print -quit)")"
           test -n "$root"
           echo "OO_PS4_TOOLCHAIN=$root" >> "$GITHUB_ENV"
+          echo "OpenOrbis toolchain: $root"
 
-      - name: Install SDL2 PS4 port
+      - name: Restore or install SDL2 PS4 port
         run: |
           set -euo pipefail
-          curl -fL --retry 3 --retry-delay 2 \
-            https://github.com/OpenOrbis/SDL-PS4/releases/download/v1.0/SDL2.tar.gz \
-            -o SDL2.tar.gz
-          tar -xzf SDL2.tar.gz -C "$OO_PS4_TOOLCHAIN"
+          cache="$HOME/.cache/cocktail"
+          if [ ! -s "$cache/toolchain/lib/libSDL2.a" ]; then
+            if [ ! -s "$cache/SDL2.tar.gz" ]; then
+              curl -fL --retry 3 --retry-delay 2 \
+                https://github.com/OpenOrbis/SDL-PS4/releases/download/v1.0/SDL2.tar.gz \
+                -o "$cache/SDL2.tar.gz"
+            fi
+            tar -xzf "$cache/SDL2.tar.gz" -C "$OO_PS4_TOOLCHAIN"
+          fi
           test -s "$OO_PS4_TOOLCHAIN/lib/libSDL2.a"
 
       - name: Prepare PKG assets and compatibility modules
@@ -69,15 +95,15 @@ jobs:
           file sce_sys/icon0.png
           ls -lh sce_sys/about/right.sprx sce_module/*
 
-      - name: Build Cocktail PKG
+      - name: Build CocKtail PKG
         run: |
           set -euo pipefail
           make CXX=clang++ LD=ld.lld VERSION=00.01
           pkg="$(find . -maxdepth 1 -type f -name '*.pkg' -print -quit)"
           test -n "$pkg"
-          mv "$pkg" Cocktail-v0.1-PS4.pkg
-          "$OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core" pkg_validate --verbose Cocktail-v0.1-PS4.pkg
-          "$OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core" pkg_listentries Cocktail-v0.1-PS4.pkg > pkg-entries.txt
+          mv "$pkg" CocKtail-v0.1-PS4.pkg
+          "$OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core" pkg_validate --verbose CocKtail-v0.1-PS4.pkg
+          "$OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core" pkg_listentries CocKtail-v0.1-PS4.pkg > pkg-entries.txt
           cat pkg-entries.txt
           grep -q 'PARAM_SFO' pkg-entries.txt
           grep -q 'ICON0_PNG' pkg-entries.txt
@@ -85,7 +111,7 @@ jobs:
       - name: Upload PKG artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Cocktail-v0.1-PS4
-          path: Cocktail-v0.1-PS4.pkg
+          name: CocKtail-v0.1-PS4
+          path: CocKtail-v0.1-PS4.pkg
           if-no-files-found: error
           retention-days: 30
