@@ -1,7 +1,9 @@
-name: Build CocKtail v0.1
+name: Build CocKtail v0.2
 
 on:
   push:
+    branches: [main, v0.2-compatibility-foundation]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -9,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: cocktail-v01-build
+  group: cocktail-v02-build
   cancel-in-progress: false
 
 jobs:
@@ -98,12 +100,12 @@ jobs:
       - name: Build CocKtail PKG
         run: |
           set -euo pipefail
-          make CXX=clang++ LD=ld.lld VERSION=00.01
+          make CXX=clang++ LD=ld.lld VERSION=00.02
           pkg="$(find . -maxdepth 1 -type f -name '*.pkg' -print -quit)"
           test -n "$pkg"
-          mv "$pkg" CocKtail-v0.1-PS4.pkg
-          "$OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core" pkg_validate --verbose CocKtail-v0.1-PS4.pkg
-          "$OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core" pkg_listentries CocKtail-v0.1-PS4.pkg > pkg-entries.txt
+          mv "$pkg" CocKtail-v0.2-PS4.pkg
+          "$OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core" pkg_validate --verbose CocKtail-v0.2-PS4.pkg
+          "$OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core" pkg_listentries CocKtail-v0.2-PS4.pkg > pkg-entries.txt
           cat pkg-entries.txt
           grep -q 'PARAM_SFO' pkg-entries.txt
           grep -q 'ICON0_PNG' pkg-entries.txt
@@ -111,7 +113,7 @@ jobs:
       - name: Upload PKG artifact
         uses: actions/upload-artifact@v4
         with:
-          name: CocKtail-v0.1-PS4
-          path: CocKtail-v0.1-PS4.pkg
+          name: CocKtail-v0.2-PS4
+          path: CocKtail-v0.2-PS4.pkg
           if-no-files-found: error
           retention-days: 30

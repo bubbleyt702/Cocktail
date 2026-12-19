@@ -3,6 +3,8 @@ extern "C" int nanosleep(const struct timespec* requested, struct timespec* rema
 #include <SDL2/SDL.h>
 #include <orbis/Pad.h>
 #include <orbis/UserService.h>
+#include "component_runtime.h"
+#include "jni_compat.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -66,14 +68,14 @@ static void drawCocktailMark(int cx, int cy) {
     fill(cx-5, cy-12, 28, 28, SDL_Color{244,247,249,255});
 }
 
-static void drawUI(int selected, bool padConnected, bool keyboardSeen) {
+static void drawUI(int selected, bool padConnected, bool keyboardSeen, size_t loadedComponents, size_t totalComponents, bool jniReady) {
     fill(0, 0, WIDTH, HEIGHT, SDL_Color{247,249,247,255});
     fill(0, 0, WIDTH, 76, SDL_Color{255,255,255,255});
     fill(0, 74, WIDTH, 2, SDL_Color{226,231,227,255});
     drawCocktailMark(105, 150);
     drawText("COCKTAIL", 190, 118, 5, SDL_Color{25,31,28,255});
     drawText("ROBLOX COMPATIBILITY RUNTIME", 193, 165, 2, SDL_Color{92,105,96,255});
-    drawText("NATIVE FOUNDATION  V0.1", 72, 260, 2, SDL_Color{45,129,75,255});
+    drawText("COMPATIBILITY FOUNDATION  V0.2", 72, 260, 2, SDL_Color{45,129,75,255});
 
     const char* labels[] = {"ROBLOX CLIENT", "RUNTIME STATUS", "SETTINGS", "EXIT"};
     const char* details[] = {"CLIENT SUPPORT IS NOT IMPLEMENTED YET", "SDL2 RENDERER AND INPUT FOUNDATION", "INPUT AND DISPLAY INFORMATION", "CLOSE COCKTAIL"};
@@ -89,6 +91,8 @@ static void drawUI(int selected, bool padConnected, bool keyboardSeen) {
     drawText("DPAD OR ARROWS  MOVE    CROSS OR ENTER  SELECT    CIRCLE OR ESC  BACK", 72, 674, 1, SDL_Color{95,108,98,255});
     drawText(padConnected ? "CONTROLLER: CONNECTED" : "CONTROLLER: NOT DETECTED", 900, 105, 1, SDL_Color{68,133,84,255});
     drawText(keyboardSeen ? "USB KEYBOARD: DETECTED" : "USB KEYBOARD: WAITING", 900, 125, 1, SDL_Color{104,116,106,255});
+    drawText("PS4 MODULES: " + std::to_string(loadedComponents) + "/" + std::to_string(totalComponents), 900, 145, 1, SDL_Color{104,116,106,255});
+    drawText(jniReady ? "JNI: VM ATTACHED" : "JNI: NO ANDROID VM", 900, 165, 1, SDL_Color{104,116,106,255});
 }
 
 int main(int, char**) {
@@ -116,6 +120,14 @@ int main(int, char**) {
     if (!renderer) renderer = SDL_CreateRenderer(window, -1, 0);
     if (!renderer) { logLine(SDL_GetError()); for (;;) SDL_Delay(1000); }
     SDL_RenderSetLogicalSize(renderer, WIDTH, HEIGHT);
+
+    cocktail::ComponentRuntime components;
+    cocktail::jni::JniBridge jni;
+    if (!components.loadManifest("/data/Cocktail/components/manifest.txt")) {
+        logLine(components.lastError().c_str());
+    }
+    logLine("v0.2 component runtime initialized");
+    logLine("JNI bridge initialized; ART/Android VM is not present");
 
     int selected = 0;
     bool running = true, keyboardSeen = false;
@@ -152,11 +164,12 @@ int main(int, char**) {
             previousButtons = 0;
         }
 
-        drawUI(selected, connected, keyboardSeen);
+        drawUI(selected, connected, keyboardSeen, components.loadedCount(), components.componentCount(), jni.info().managedRuntimeAttached);
         SDL_RenderPresent(renderer);
         SDL_Delay(16);
     }
 
+    components.unloadAll();
     if (padHandle >= 0) scePadClose(padHandle);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
