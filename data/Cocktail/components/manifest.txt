@@ -1,0 +1,4 @@
+# CocKtail PS4-native component manifest
+# One PS4 SPRX filename per line.
+# Only trusted, PS4-compatible SPRX modules belong in this directory.
+# Android ARM .so files are NOT supported by this loader.
