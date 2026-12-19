@@ -2,7 +2,7 @@ name: Build CocKtail v0.3
 
 on:
   push:
-    branches: [main, v0.3-compatibility-foundation]
+    branches: [main, v0.3-graphics-backend]
   pull_request:
     branches: [main]
   workflow_dispatch:
