@@ -1,50 +1,81 @@
-# CocKtail
+# 🧋 CocKtail
 
-**A native PS4 application foundation for a future Android/Roblox compatibility runtime.**
+### A native PS4 compatibility-runtime foundation
 
-CocKtail v0.1 established the native launcher. v0.2 added an initial PS4-native component loader and a JNI bridge boundary. v0.3 adds a graphics backend abstraction, rendering smoke tests, and frame-time instrumentation. Android applications and Roblox still cannot run.
+CocKtail is an experimental **OpenOrbis + SDL2 homebrew project** exploring the foundations needed for a future Android application compatibility runtime on PS4.
 
-## v0.1 — Native application foundation
+> ⚠️ **Current status:** CocKtail is a native PS4 application foundation. It does **not** run Android apps or Roblox yet.
 
-- OpenOrbis native executable and PKG packaging
-- SDL2 video initialization and rendering
-- PS4 controller navigation through Orbis Pad
-- USB keyboard navigation through SDL events
-- Launcher interface and startup/shutdown diagnostics at `/data/Cocktail.log`
+---
 
-## v0.2 — Compatibility foundation
+## 🚀 Project progress
 
-- Android native-library ABI and runtime compatibility research
-- JNI bridge interface with explicit no-ART status
-- PS4-native SPRX component manifest parsing, validation, loading, status reporting, and reverse-order unloading
+| Version | Milestone | Status |
+|---|---|---|
+| **v0.1** | Native PS4 application foundation | ✅ Build completed |
+| **v0.2** | Compatibility foundation and PS4 module loader | ✅ Build completed |
+| **v0.3** | Graphics backend, rendering tests and performance metrics | ✅ Build completed; hardware validation required |
 
-Read the technical documents:
+## 🧩 v0.1 — Native application foundation
+
+- 🛠️ OpenOrbis native executable and PKG packaging
+- 🖥️ SDL2 video initialization and rendering
+- 🎮 PS4 controller navigation through Orbis Pad
+- ⌨️ USB keyboard navigation through SDL events
+- 📝 Startup and shutdown diagnostics written to `/data/Cocktail.log`
+
+## 🔌 v0.2 — Compatibility foundation
+
+- 🧪 Android native-library ABI and runtime compatibility research
+- 🌉 JNI bridge interface with an explicit no-ART status
+- 📦 PS4-native SPRX component manifest parsing and validation
+- 🔄 Module loading, status reporting and reverse-order unloading
+
+### PS4-native component loading
+
+Place trusted PS4-compatible `.sprx` modules in:
+
+`/data/Cocktail/components/`
+
+List each module filename on its own line in:
+
+`/data/Cocktail/components/manifest.txt`
+
+Lines beginning with `#` are treated as comments. CocKtail validates filenames, loads listed modules through the PS4 module loader, displays loaded/total counts, and attempts reverse-order unloading on exit.
+
+**Important limitations:** This loader handles PS4-native SPRX modules only. It does not load Android ARM `.so` files. The JNI bridge reports `NoRuntime` because Android Runtime (ART) is not implemented. There is currently no ARM translator, Bionic implementation, Android framework, or Roblox client support.
+
+### 📚 v0.2 technical documentation
+
 - [Android native-library compatibility](docs/ANDROID_NATIVE_COMPATIBILITY.md)
 - [JNI compatibility architecture](docs/JNI_ARCHITECTURE.md)
 - [Runtime component loading](docs/RUNTIME_COMPONENT_LOADING.md)
 
-**Important:** The v0.2 loader handles PS4-native SPRX modules only. It does not load Android ARM `.so` files. The JNI bridge deliberately reports `NoRuntime` because ART is not implemented. There is no ARM translator, Bionic implementation, Android framework, graphics translation, or Roblox client support yet.
+## 🎨 v0.3 — Graphics foundation
 
-### PS4-native component loading
+- 🖌️ SDL2-backed graphics backend for draw-color, rectangle and line operations
+- 🧪 Startup renderer and command-submission smoke tests
+- 📊 Rolling FPS estimate and average/maximum frame-time metrics
+- 🔢 Frame count and draw-call count
+- 📝 Graphics test results logged to `/data/Cocktail.log`
+- 🖥️ UI reporting for graphics test status and performance measurements
 
-Place trusted PS4-compatible `.sprx` modules in `/data/Cocktail/components/` and list each filename on its own line in `/data/Cocktail/components/manifest.txt`. Lines beginning with `#` are comments. CocKtail validates filenames, rejects path separators, loads listed modules through the PS4 module loader, displays loaded/total counts, and attempts reverse-order unloading on exit. This is a PS4 module mechanism, not Android native-library compatibility.
+See [Graphics backend and test scope](docs/GRAPHICS_BACKEND.md).
 
-## v0.3 — Graphics foundation
+The tests check renderer setup and command submission. They do **not** establish pixel-perfect rendering, GPU correctness, or Android graphics compatibility. Real PS4 hardware testing is required.
 
-- SDL2-backed PS4 graphics backend interface for draw-color, rectangle, and line operations
-- Startup renderer and command-submission smoke tests, with results logged to `/data/Cocktail.log`
-- Frame metrics: rolling FPS, average frame time, maximum frame time, frame count, and draw-call count
-- UI reporting for graphics test status and performance measurements
+## 🏗️ Build
 
-Read [Graphics backend and test scope](docs/GRAPHICS_BACKEND.md).
+CocKtail is built using **GitHub Actions**, **OpenOrbis Toolchain v0.5.4**, and the **SDL-PS4** port.
 
-These tests verify renderer setup and command submission, not pixel-perfect output, GPU correctness, or Android graphics compatibility. Hardware testing is still required.
+1. Open the repository's **Actions** tab.
+2. Select the CocKtail build workflow.
+3. Open a successful run and download its generated artifact.
+4. Install and test the resulting PKG on a compatible jailbroken PS4.
 
-## Build
+A successful CI build confirms that the package was built; it does not guarantee runtime compatibility on every console or firmware.
 
-The GitHub Actions workflow builds with OpenOrbis Toolchain v0.5.4 and the SDL-PS4 port. Run it from the Actions tab.
-
-## Controls
+## 🎮 Controls
 
 | Input | Action |
 |---|---|
@@ -52,14 +83,23 @@ The GitHub Actions workflow builds with OpenOrbis Toolchain v0.5.4 and the SDL-P
 | Cross | Select |
 | Circle | Return to first item |
 | Options | Exit |
-| USB keyboard arrows / W,S | Move selection |
+| USB keyboard arrows / W, S | Move selection |
 | Enter / Space | Select |
 | Escape | Exit |
 
-## Target
+## 🎯 Target platform
 
-Developed for jailbroken PS4 systems using the OpenOrbis homebrew toolchain. Compatibility with individual firmware versions must be verified on hardware.
+- **Platform:** PlayStation 4
+- **Development toolchain:** OpenOrbis
+- **Rendering/input layer:** SDL2
+- **Target environment:** Jailbroken PS4 systems
 
-## License
+Compatibility with individual PS4 firmware versions must be verified on hardware.
 
-MIT. See [LICENSE](LICENSE).
+## 🗺️ Roadmap
+
+The project is being developed incrementally. Future Android compatibility work will require substantial additional components, including runtime support, Android native-library compatibility, and graphics/API translation. These capabilities are not present in the current releases.
+
+## 📄 License
+
+MIT — see [LICENSE](LICENSE).
