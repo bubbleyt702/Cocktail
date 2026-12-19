@@ -80,7 +80,7 @@ void ComponentRuntime::unloadAll() {
         if (!it->loaded) continue;
         int32_t stopResult = 0;
         int32_t result = sceKernelStopUnloadModule(
-            static_cast<OrbisKernelModule>(it->handle), 0, nullptr, 0, nullptr, &stopResult);
+            static_cast<uint32_t>(it->handle), 0, nullptr, 0, nullptr, &stopResult);
         if (result >= 0) {
             it->loaded = false;
             it->handle = -1;
